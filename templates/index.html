@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diyabet Tahmin Sistemi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --secondary: #10B981;
+            --background: #0F172A;
+            --surface: rgba(30, 41, 59, 0.7);
+            --surface-border: rgba(255, 255, 255, 0.1);
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --error: #EF4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.15) 0px, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--surface-border);
+            border-radius: 24px;
+            padding: 3rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #A5B4FC, #6EE7B7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: color 0.3s ease;
+        }
+
+        .form-group:focus-within label {
+            color: var(--primary);
+        }
+
+        input, select {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--surface-border);
+            color: var(--text-main);
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        select option {
+            background: var(--background);
+            color: var(--text-main);
+        }
+
+        .submit-btn {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -10px var(--primary);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        @keyframes spin {
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .btn-text {
+            transition: opacity 0.3s;
+        }
+
+        .loading .btn-text {
+            opacity: 0;
+        }
+
+        .loading .spinner {
+            display: block;
+        }
+
+        /* Result Modal */
+        .result-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.4s ease;
+            z-index: 1000;
+        }
+
+        .result-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .result-card {
+            background: var(--surface);
+            border: 1px solid var(--surface-border);
+            padding: 3rem;
+            border-radius: 24px;
+            text-align: center;
+            transform: scale(0.9);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .result-overlay.active .result-card {
+            transform: scale(1);
+        }
+
+        .result-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .result-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .result-positive .result-text {
+            color: var(--error);
+        }
+
+        .result-negative .result-text {
+            color: var(--secondary);
+        }
+
+        .close-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--surface-border);
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            .container {
+                padding: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Diyabet Tahmin Sistemi</h1>
+            <p>Yapay Zeka Destekli Anlık Risk Analizi</p>
+        </div>
+
+        <form id="predictionForm" class="form-grid">
+            
+            <div class="form-group">
+                <label for="gender">Cinsiyet</label>
+                <select id="gender" required>
+                    <option value="" disabled selected>Seçiniz</option>
+                    <option value="Female">Kadın</option>
+                    <option value="Male">Erkek</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="age">Yaş</label>
+                <input type="number" id="age" min="0" max="120" step="0.1" placeholder="Örn: 45" required>
+            </div>
+
+            <div class="form-group">
+                <label for="hypertension">Hipertansiyon Durumu</label>
+                <select id="hypertension" required>
+                    <option value="" disabled selected>Seçiniz</option>
+                    <option value="0">Yok</option>
+                    <option value="1">Var</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="heart_disease">Kalp Hastalığı Durumu</label>
+                <select id="heart_disease" required>
+                    <option value="" disabled selected>Seçiniz</option>
+                    <option value="0">Yok</option>
+                    <option value="1">Var</option>
+                </select>
+            </div>
+
+            <div class="form-group full-width">
+                <label for="smoking_history">Sigara Geçmişi</label>
+                <select id="smoking_history" required>
+                    <option value="" disabled selected>Seçiniz</option>
+                    <option value="never">Hiç İçmedi</option>
+                    <option value="former">Geçmişte İçti / Bıraktı</option>
+                    <option value="current">Şu An İçiyor</option>
+                    <option value="No Info">Bilgi Yok</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="bmi">Vücut Kitle İndeksi (BMI)</label>
+                <input type="number" id="bmi" min="10" max="100" step="0.1" placeholder="Örn: 27.5" required>
+            </div>
+
+            <div class="form-group">
+                <label for="hba1c_level">HbA1c Seviyesi</label>
+                <input type="number" id="hba1c_level" min="3" max="15" step="0.1" placeholder="Örn: 5.8" required>
+            </div>
+
+            <div class="form-group full-width">
+                <label for="blood_glucose_level">Kan Şekeri Seviyesi</label>
+                <input type="number" id="blood_glucose_level" min="50" max="400" step="1" placeholder="Örn: 140" required>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn">
+                <span class="btn-text">Sonucu Gör</span>
+                <div class="spinner"></div>
+            </button>
+        </form>
+    </div>
+
+    <div class="result-overlay" id="resultOverlay">
+        <div class="result-card" id="resultCard">
+            <div class="result-icon" id="resultIcon"></div>
+            <div class="result-text" id="resultText"></div>
+            <div class="result-explanation" id="resultExplanation"></div>
+            <button class="close-btn" onclick="closeModal()">Kapat</button>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('submitBtn');
+            btn.classList.add('loading');
+            btn.disabled = true;
+
+            const data = {
+                gender: document.getElementById('gender').value,
+                age: document.getElementById('age').value,
+                hypertension: document.getElementById('hypertension').value,
+                heart_disease: document.getElementById('heart_disease').value,
+                smoking_history: document.getElementById('smoking_history').value,
+                bmi: document.getElementById('bmi').value,
+                hba1c_level: document.getElementById('hba1c_level').value,
+                blood_glucose_level: document.getElementById('blood_glucose_level').value
+            };
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                
+                if(result.success) {
+                    showResult(result.prediction, result.result_text, result.explanations);
+                } else {
+                    alert('Bir hata oluştu: ' + result.error);
+                }
+            } catch (error) {
+                alert('Bağlantı hatası oluştu!');
+            } finally {
+                btn.classList.remove('loading');
+                btn.disabled = false;
+            }
+        });
+
+        function showResult(prediction, text, explanations) {
+            const overlay = document.getElementById('resultOverlay');
+            const card = document.getElementById('resultCard');
+            const icon = document.getElementById('resultIcon');
+            const textEl = document.getElementById('resultText');
+            const explanationEl = document.getElementById('resultExplanation');
+
+            card.className = 'result-card'; // reset classes
+            
+            if(prediction === 1) {
+                card.classList.add('result-positive');
+                icon.innerHTML = '⚠️';
+            } else {
+                card.classList.add('result-negative');
+                icon.innerHTML = '✅';
+            }
+
+            textEl.textContent = text;
+            
+            // Format explanations
+            let expHtml = '<ul style="text-align: left; margin-bottom: 1.5rem; color: var(--text-muted); font-size: 0.95rem; list-style-type: none; padding: 0;">';
+            explanations.forEach(exp => {
+                expHtml += '<li style="margin-bottom: 0.5rem; padding: 0.5rem; background: rgba(0,0,0,0.2); border-radius: 8px;">' + exp + '</li>';
+            });
+            expHtml += '</ul>';
+            explanationEl.innerHTML = expHtml;
+
+            overlay.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('resultOverlay').classList.remove('active');
+        }
+    </script>
+</body>
+</html>
